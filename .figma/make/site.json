@@ -1,0 +1,10 @@
+{
+  "description": "Showcase your developer portfolio with a sleek dark-themed design system featuring a Formula 1-inspired aesthetic and a functional top navigation bar.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
