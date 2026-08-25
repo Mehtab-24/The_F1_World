@@ -13,8 +13,8 @@ type Page = 'Home' | 'Projects' | 'Work' | 'Contact' | 'Play'
 // Fast enough to feel instant, present enough to feel intentional.
 const pageVariants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.22, ease: 'easeOut' } },
-  exit: { opacity: 0, transition: { duration: 0.14, ease: 'easeIn' } },
+  visible: { opacity: 1, transition: { duration: 0.22, ease: 'easeOut' as const } },
+  exit: { opacity: 0, transition: { duration: 0.14, ease: 'easeIn' as const } },
 }
 
 function PageShell({ children }: { children: React.ReactNode }) {
@@ -43,7 +43,11 @@ export default function App() {
       <AnimatePresence mode="wait">
         {page === 'Home' && (
           <PageShell key="home">
-            <HomePage loaded={homeLoaded} onLoaded={() => setHomeLoaded(true)} />
+            <HomePage
+              loaded={homeLoaded}
+              onLoaded={() => setHomeLoaded(true)}
+              onNavigate={(p) => setPage(p as Page)}
+            />
           </PageShell>
         )}
         {page === 'Projects' && (

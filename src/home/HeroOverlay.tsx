@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react'
 
-export default function HeroOverlay() {
+interface HeroOverlayProps {
+  scrollProgress?: number
+}
+
+export default function HeroOverlay({ scrollProgress = 0 }: HeroOverlayProps) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    // Slight delay so the fade-in reads as intentional
+    // Slight delay so the fade-in reads as intentional on initial load
     const t = setTimeout(() => setVisible(true), 80)
     return () => clearTimeout(t)
   }, [])
+
+  // Fade out hero text as user scrolls down past 15%
+  const scrollOpacity = Math.max(0, 1 - scrollProgress / 0.15)
+  const combinedOpacity = visible ? scrollOpacity : 0
 
   return (
     <div
@@ -21,8 +29,8 @@ export default function HeroOverlay() {
         alignItems: 'flex-start',
         justifyContent: 'center',
         padding: '0 clamp(2rem, 6vw, 7rem)',
-        opacity: visible ? 1 : 0,
-        transition: 'opacity 600ms ease',
+        opacity: combinedOpacity,
+        transition: 'opacity 300ms ease-out',
       }}
     >
       {/* Name */}
@@ -35,6 +43,7 @@ export default function HeroOverlay() {
           letterSpacing: '-0.03em',
           lineHeight: 1.0,
           margin: '0 0 0.4em',
+          textShadow: '0 4px 30px rgba(0,0,0,0.6)',
         }}
       >
         Mehtab
@@ -52,18 +61,19 @@ export default function HeroOverlay() {
           color: '#E0A33C',
           margin: 0,
           lineHeight: 1,
+          textShadow: '0 2px 10px rgba(0,0,0,0.8)',
         }}
       >
         Full-Stack Engineer &amp; AI Systems
       </p>
 
       {/* Scroll cue — pinned to bottom left */}
-      <ScrollCue />
+      <ScrollCue opacity={scrollOpacity} />
     </div>
   )
 }
 
-function ScrollCue() {
+function ScrollCue({ opacity }: { opacity: number }) {
   const [beat, setBeat] = useState(false)
 
   useEffect(() => {
@@ -81,6 +91,8 @@ function ScrollCue() {
         alignItems: 'center',
         gap: '0.75rem',
         pointerEvents: 'none',
+        opacity: opacity,
+        transition: 'opacity 300ms ease-out',
       }}
     >
       {/* Animated tick line */}

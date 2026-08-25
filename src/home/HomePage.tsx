@@ -1,34 +1,57 @@
+import { useState, lazy, Suspense } from 'react'
+import AboutMeSection from './AboutMeSection'
 import LoadingScreen from './LoadingScreen'
-import HeroOverlay from './HeroOverlay'
+
+const LazyCinematic3DSection = lazy(() => import('./Cinematic3DSection'))
 
 interface HomePageProps {
   loaded: boolean
   onLoaded: () => void
+  onNavigate?: (page: string) => void
 }
 
-export default function HomePage({ loaded, onLoaded }: HomePageProps) {
+export default function HomePage({ loaded, onLoaded, onNavigate }: HomePageProps) {
+  const [is3DRequested, setIs3DRequested] = useState(false)
+  const [is3DReady, setIs3DReady] = useState(false)
+  const [isLoadingActive, setIsLoadingActive] = useState(false)
+
+  const handleEnter3D = () => {
+    setIs3DRequested(true)
+    setIsLoadingActive(true)
+
+    // Trigger programmatic smooth scroll to 3D section once loaded
+    setTimeout(() => {
+      const el = document.getElementById('cinematic-3d-section')
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' })
+      }
+    }, 2800)
+  }
+
+  const handleLoadingComplete = () => {
+    setIs3DReady(true)
+    setIsLoadingActive(false)
+    onLoaded()
+  }
+
   return (
-    <div style={{ position: 'relative', width: '100%', minHeight: '100vh', backgroundColor: '#0A0B10' }}>
-      {/* Placeholder for the eventual WebGL canvas */}
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: '#0A0B10',
-          backgroundImage: [
-            'radial-gradient(ellipse 80% 60% at 68% 55%, rgba(19,26,43,0.9) 0%, transparent 70%)',
-            'linear-gradient(rgba(224,163,60,0.02) 1px, transparent 1px)',
-            'linear-gradient(90deg, rgba(224,163,60,0.02) 1px, transparent 1px)',
-          ].join(', '),
-          backgroundSize: 'auto, 48px 48px, 48px 48px',
-        }}
-      />
+    <div className="relative w-full bg-[#0A0B10]">
+      {/* 1. Identity & About Me Section (Instant Load with Standalone R3F Avatar Canvas) */}
+      <AboutMeSection onEnter3D={handleEnter3D} />
 
-      {/* Loading screen — only shown on first session load */}
-      {!loaded && <LoadingScreen onComplete={onLoaded} duration={2600} />}
+      {/* 2. Loading Screen — Plays on-demand strictly when 3D CTA is clicked */}
+      {isLoadingActive && (
+        <LoadingScreen onComplete={handleLoadingComplete} duration={2600} />
+      )}
 
-      {/* Hero text overlay */}
-      {loaded && <HeroOverlay />}
+      {/* 3. Lazy-Loaded 3D Cinematic Section — Bundle downloads strictly after CTA click */}
+      {is3DRequested && (
+        <Suspense fallback={null}>
+          <LazyCinematic3DSection
+            onNavigateToProjects={() => onNavigate?.('Projects')}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

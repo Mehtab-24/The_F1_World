@@ -21,29 +21,61 @@ These are the colors used in the prototypes built so far. They read as "F1-inspi
 
 **Tone of the whole site:** confident, precise, a little cinematic. No narration text explaining what's happening — the visuals and motion carry the meaning.
 
-## 2. Home page — camera choreography
+## 2. Home page — full structure
 
-The Home page repeats a **4-phase pattern** for each of the 3 pit stops. Each phase is scroll-scrubbed (tied to scroll position via GSAP + ScrollTrigger), not autoplaying — the visitor controls pacing by scrolling.
+The Home page is now two distinct experiences in sequence, not one continuous 3D scene: a **lightweight identity section** (avatar, name, About Me) that loads instantly, and a **lazy-loaded 3D cinematic** entered only by explicit choice. This split fixes the earlier framing/performance problems and keeps the heavy 3D bundle out of every visitor's first load.
+
+### 2.1 Opening reveal (avatar hero)
+
+On load, the visitor's 3D avatar renders large — filling most of the viewport, the clear focal point, nothing competing with it yet. As the visitor begins scrolling (a short scroll range), the camera **orbits partially around the avatar** — a reveal motion, not a full spin. This is a scroll-scrubbed rotation, not autoplay: the visitor's scroll speed controls how fast the orbit happens.
+
+### 2.2 Zoom out & settle
+
+Continuing the same scroll range, the avatar **scales down and repositions** from center-large to a smaller position on the right side of the screen. Simultaneously, the name ("Mehtab Sandhu") and role line fade/settle in on the left. This transition hands off from "avatar as the whole show" to "avatar as a steady visual companion" for the section that follows.
+
+### 2.3 About Me (sticky avatar, progressive text)
+
+The avatar is now pinned/sticky in its smaller right-side position for the remainder of this section. As the visitor scrolls, 2–3 short text fragments crossfade in on the left beside it — one idea per scroll step (who you are, what you build, what you love). Keep each fragment brief; this is not the place for the full bio.
+
+### 2.4 Foreshadow the 3D world
+
+Before the CTA appears, give a small, subtle visual hint of what's below — a thin strip of dark asphalt-toned color or a soft glowing silhouette shape at the bottom edge of the screen. This must be a flat 2D/CSS element, not real 3D geometry — the point is to build anticipation without loading anything heavy yet. As the visitor scrolls closer to the CTA, this hint can grow slightly or brighten.
+
+### 2.5 The CTA — "Enter the 3D world"
+
+A clear, deliberate call to action. Clicking it triggers **one smooth programmatic scroll** to the start of the 3D section — the same familiar feel as an anchor link, not a hijack of scroll behavior. This is also the trigger point for lazy-loading: nothing in the 3D bundle (Three.js, car model, garage geometry) downloads or initializes until this click happens. The "warming up the engine" loading screen plays here, exactly once, while that on-demand load completes — not on every page visit.
+
+### 2.6 The 3D cinematic (fully manual scroll from here)
+
+Once inside, scrolling is entirely visitor-controlled — no autoscroll, no timed reading windows. The visitor sets the pace for the whole sequence below. An honest, visible "skip to Projects page" or "back to top" link should be present throughout this section, so no one feels gated in.
+
+**Final structure (one bay, three walls):** the car drives once to a single pit garage bay, turns in, and parks. From there, the camera does not travel between separate rooms or bays — it rotates in place around a fixed point inside the one room, turning to face a different wall as the visitor scrolls. This is the simplest and smoothest version of the concept: one interior to build in detail, one entry, one exit, and all three content reveals handled by camera rotation rather than translation.
 
 **Phase A — Drive (chase cam)**
-Camera sits behind and slightly above the car as it travels toward the next garage entrance. Camera position and car position move together at a fixed offset, so the relationship never breaks.
+Camera sits behind and slightly above the car as it travels down the approach/pit lane toward the garage. Camera position and car position move together at a fixed offset — driven from the same scroll-linked timeline, not separate/uncoordinated animations, to keep the motion gliding rather than snapping.
 
-**Phase B — Dive in**
-Car slows and parks at the garage entrance. Camera detaches from the chase position and glides through the garage opening toward the interior content wall. This is the highest-risk phase for jank — keep the camera path simple (a single eased curve, not multiple direction changes).
+**Phase B — Turn & dive in**
+Car turns right and pulls into the bay, camera following in close behind. Single transition into the interior — highest-risk phase for jank, keep it one simple eased curve.
 
-**Phase C — Hold**
-Camera settles on the content wall/zone inside the garage. Minimal or no camera movement — this is a reading beat, not a motion beat. Content (project details, work metrics, or contact card) is fully visible here.
+**Phase C — Face left wall: Projects**
+Camera settles inside, facing the left wall. Reading beat, minimal movement.
+
+**Phase C.2 — Face front wall: Work**
+Camera rotates (yaws) to face the front wall — the wall facing the pit exit, where a large screen/display naturally sits. Reading beat on arrival.
+
+**Phase C.3 — Face right wall: Contact/Info**
+Camera rotates to face the right wall. Reading beat on arrival. Keep the tone calm here, consistent with the original "quietest moment" intent for this content.
 
 **Phase D — Pull out**
-Camera reverses back to the chase position behind the car. Car then resumes driving (re-enters Phase A for the next pit stop, or heads to the finish line after Pit 3).
+Camera retreats back out of the bay, **and the car also exits with it** — both animated together on the same timeline. (Note: an earlier build had the car remain parked while only the camera left — both must move together here.)
 
-**Per-pit content:**
+**Per-wall content:**
 
-- **Pit 1 — Projects:** garage interior shows small physical representations of each project (a screen displaying the Code-Bhasha interface, a trophy-style object for the hackathon win) rather than a flat text wall.
-- **Pit 2 — Work:** garage interior styled like a real pit crew bay — tools, a timing-board display showing real metrics (450ms→300ms API latency, 30% load speed improvement) presented like lap-time telemetry.
-- **Pit 3 — Contact:** the quietest garage — a single light over a contact card, deliberately calmer than the previous two since this beat is the ask, not a showcase.
+- **Left wall — Projects:** small physical representations of each project (a screen displaying the Code-Bhasha interface, a trophy-style object for the hackathon win) rather than a flat text wall.
+- **Front wall — Work:** styled like the reference's wall-mounted screen setup — a timing-board display showing real metrics (450ms→300ms API latency, 30% load speed improvement) presented like lap-time telemetry.
+- **Right wall — Contact/Info:** the quietest wall — a single light over a contact card, calmer than the other two.
 
-**Ending:** after Pit 3, the car pulls away toward a finish/checkered-flag moment, transitioning into the footer (large visual + contact menu). A "keep exploring" prompt here should point to Play, Projects, or Work for visitors who want more than the cinematic showed.
+**Ending:** after the right wall, the car and camera pull out together toward a finish/checkered-flag moment, transitioning into the footer (large visual + contact menu).
 
 ## 3. Standalone pages (Projects / Work / Contact)
 
