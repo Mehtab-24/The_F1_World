@@ -3,9 +3,10 @@ import AvatarHero from './AvatarHero'
 
 interface AboutMeSectionProps {
   onEnter3D: () => void
+  onPrefetch3D?: () => void
 }
 
-export default function AboutMeSection({ onEnter3D }: AboutMeSectionProps) {
+export default function AboutMeSection({ onEnter3D, onPrefetch3D }: AboutMeSectionProps) {
   const [scrollProgress, setScrollProgress] = useState(0)
 
   useEffect(() => {
@@ -18,23 +19,20 @@ export default function AboutMeSection({ onEnter3D }: AboutMeSectionProps) {
         // Progress within the identity section (0 to 1)
         const progress = Math.min(1, Math.max(0, -rect.top / totalScrollable))
         setScrollProgress(progress)
+
+        // Trigger background prefetching of 3D bundle as visitor scrolls into About Me
+        if (progress > 0.25) {
+          onPrefetch3D?.()
+        }
       }
     }
 
     window.addEventListener('scroll', handleScroll, { passive: true })
     handleScroll()
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  }, [onPrefetch3D])
 
   // Phase calculations based on scrollProgress (0.0 to 1.0 within identity section)
-  // Step 1 (Opening Reveal): 0.0 to 0.2
-  // Step 2 (Zoom Out & Settle Name): 0.2 to 0.45
-  // Step 3 (About Me Fragments Crossfade): 0.45 to 0.85
-  // Step 4 (Foreshadow & CTA): 0.85 to 1.0
-
-  // Avatar sizing and positioning transformation
-  // At 0.0: Centered large (scale ~ 1.4, centered)
-  // At 0.4+: Repositions to right column, smaller scale (~ 0.85)
   const isCentered = scrollProgress < 0.25
   const avatarTransition = Math.min(1, Math.max(0, (scrollProgress - 0.15) / 0.2))
 
@@ -43,9 +41,6 @@ export default function AboutMeSection({ onEnter3D }: AboutMeSectionProps) {
   const nameTranslateY = (1 - nameOpacity) * 30
 
   // About Me Fragments (3 steps)
-  // Fragment 1: 0.42 -> 0.58
-  // Fragment 2: 0.58 -> 0.72
-  // Fragment 3: 0.72 -> 0.85
   const frag1Opacity = scrollProgress >= 0.40 && scrollProgress < 0.58 ? Math.sin(((scrollProgress - 0.40) / 0.18) * Math.PI) : 0
   const frag2Opacity = scrollProgress >= 0.56 && scrollProgress < 0.72 ? Math.sin(((scrollProgress - 0.56) / 0.16) * Math.PI) : 0
   const frag3Opacity = scrollProgress >= 0.70 && scrollProgress < 0.85 ? Math.sin(((scrollProgress - 0.70) / 0.15) * Math.PI) : 0

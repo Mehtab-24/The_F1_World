@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import NavBar from './shared/NavBar'
 import ProjectsPage from './projects/ProjectsPage'
@@ -9,8 +9,7 @@ import PlayPage from './play/PlayPage'
 
 type Page = 'Home' | 'Projects' | 'Work' | 'Contact' | 'Play'
 
-// Single deliberate page transition — fade only, no sliding.
-// Fast enough to feel instant, present enough to feel intentional.
+// Single deliberate page transition for standalone sub-pages
 const pageVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { duration: 0.22, ease: 'easeOut' as const } },
@@ -33,23 +32,57 @@ function PageShell({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const [page, setPage] = useState<Page>('Home')
-  // Persists across navigation — loading screen only plays once per session
   const [homeLoaded, setHomeLoaded] = useState(false)
+  const savedScrollY = useRef(0)
+
+  // Handle navigation & scroll position persistence
+  const handleNavigate = (targetPage: Page) => {
+    if (page === 'Home' && targetPage !== 'Home') {
+      // Save Home scroll position before navigating away
+      savedScrollY.current = window.scrollY
+    }
+
+    setPage(targetPage)
+
+    if (targetPage === 'Home') {
+      // Restore Home scroll position instantly on return
+      requestAnimationFrame(() => {
+        window.scrollTo(0, savedScrollY.current)
+      })
+    } else {
+      // Scroll to top for standalone pages
+      window.scrollTo(0, 0)
+    }
+  }
+
+  // Handle browser back/forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      if (page === 'Home') {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, savedScrollY.current)
+        })
+      }
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [page])
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0A0B10' }}>
-      <NavBar activePage={page} onNavigate={(p) => setPage(p as Page)} />
+      <NavBar activePage={page} onNavigate={(p) => handleNavigate(p as Page)} />
 
+      {/* Persistent Home Page Shell — stays mounted in DOM so 3D WebGL scene & scroll state are preserved */}
+      <div style={{ display: page === 'Home' ? 'block' : 'none' }}>
+        <HomePage
+          loaded={homeLoaded}
+          onLoaded={() => setHomeLoaded(true)}
+          onNavigate={(p) => handleNavigate(p as Page)}
+        />
+      </div>
+
+      {/* Standalone Pages with Animated Transitions */}
       <AnimatePresence mode="wait">
-        {page === 'Home' && (
-          <PageShell key="home">
-            <HomePage
-              loaded={homeLoaded}
-              onLoaded={() => setHomeLoaded(true)}
-              onNavigate={(p) => setPage(p as Page)}
-            />
-          </PageShell>
-        )}
         {page === 'Projects' && (
           <PageShell key="projects"><ProjectsPage /></PageShell>
         )}

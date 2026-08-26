@@ -9,6 +9,19 @@ export default function LoadingScreen({ onComplete, duration = 2400 }: LoadingSc
   const [progress, setProgress] = useState(0)
   const [exiting, setExiting] = useState(false)
 
+  // Fix 2: Lock page scroll while LoadingScreen is active
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow
+    const originalTouchAction = document.body.style.touchAction
+    document.body.style.overflow = 'hidden'
+    document.body.style.touchAction = 'none'
+
+    return () => {
+      document.body.style.overflow = originalOverflow
+      document.body.style.touchAction = originalTouchAction
+    }
+  }, [])
+
   useEffect(() => {
     const start = performance.now()
 
@@ -18,7 +31,7 @@ export default function LoadingScreen({ onComplete, duration = 2400 }: LoadingSc
 
       // Ease-out with a brief hold near 100% before completing
       const eased = raw < 0.85
-        ? raw / 0.85 * 0.92
+        ? (raw / 0.85) * 0.92
         : 0.92 + ((raw - 0.85) / 0.15) * 0.08
 
       setProgress(Math.min(eased, 1))
@@ -55,7 +68,7 @@ export default function LoadingScreen({ onComplete, duration = 2400 }: LoadingSc
       }}
     >
       {/* Race track progress bar */}
-      <div style={{ width: '260px', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+      <div style={{ width: '280px', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
         {/* Track shell */}
         <div
           style={{
@@ -110,18 +123,18 @@ export default function LoadingScreen({ onComplete, duration = 2400 }: LoadingSc
           />
         </div>
 
-        {/* Percentage readout */}
+        {/* Percentage & Readout */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span
             style={{
               fontFamily: "'IBM Plex Mono', monospace",
               fontSize: '9px',
-              letterSpacing: '0.2em',
+              letterSpacing: '0.22em',
               textTransform: 'uppercase',
               color: '#6E7080',
             }}
           >
-            warming up the engine
+            loading your driver
           </span>
           <span
             style={{
@@ -129,7 +142,7 @@ export default function LoadingScreen({ onComplete, duration = 2400 }: LoadingSc
               fontSize: '9px',
               letterSpacing: '0.08em',
               color: '#E0A33C',
-              opacity: 0.7,
+              opacity: 0.8,
             }}
           >
             {Math.round(progress * 100)}%

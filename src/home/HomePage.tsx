@@ -1,8 +1,9 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState, useCallback, lazy, Suspense } from 'react'
 import AboutMeSection from './AboutMeSection'
 import LoadingScreen from './LoadingScreen'
 
-const LazyCinematic3DSection = lazy(() => import('./Cinematic3DSection'))
+const loadCinematic3D = () => import('./Cinematic3DSection')
+const LazyCinematic3DSection = lazy(loadCinematic3D)
 
 interface HomePageProps {
   loaded: boolean
@@ -12,39 +13,46 @@ interface HomePageProps {
 
 export default function HomePage({ loaded, onLoaded, onNavigate }: HomePageProps) {
   const [is3DRequested, setIs3DRequested] = useState(false)
-  const [is3DReady, setIs3DReady] = useState(false)
-  const [isLoadingActive, setIsLoadingActive] = useState(false)
+  const [isPrefetched, setIsPrefetched] = useState(false)
 
-  const handleEnter3D = () => {
+  // Silent background prefetching of 3D bundle as visitor scrolls into About Me
+  const handlePrefetch3D = useCallback(() => {
+    if (!isPrefetched) {
+      setIsPrefetched(true)
+      loadCinematic3D()
+    }
+  }, [isPrefetched])
+
+  // Fix 1: Single-click CTA — triggers load (if not preloaded) and auto-scrolls the instant mounted
+  const handleEnter3D = async () => {
     setIs3DRequested(true)
-    setIsLoadingActive(true)
+    await loadCinematic3D()
 
-    // Trigger programmatic smooth scroll to 3D section once loaded
-    setTimeout(() => {
+    // Continuously check RAF until #cinematic-3d-section is mounted in React DOM
+    const start = performance.now()
+    const checkAndScroll = () => {
       const el = document.getElementById('cinematic-3d-section')
       if (el) {
         el.scrollIntoView({ behavior: 'smooth' })
+      } else if (performance.now() - start < 4000) {
+        requestAnimationFrame(checkAndScroll)
       }
-    }, 2800)
-  }
-
-  const handleLoadingComplete = () => {
-    setIs3DReady(true)
-    setIsLoadingActive(false)
-    onLoaded()
+    }
+    requestAnimationFrame(checkAndScroll)
   }
 
   return (
     <div className="relative w-full bg-[#0A0B10]">
-      {/* 1. Identity & About Me Section (Instant Load with Standalone R3F Avatar Canvas) */}
-      <AboutMeSection onEnter3D={handleEnter3D} />
+      {/* 1. Initial Site Load Screen — "Loading your driver" with body scroll lock strictly on first visit */}
+      {!loaded && <LoadingScreen onComplete={onLoaded} duration={2400} />}
 
-      {/* 2. Loading Screen — Plays on-demand strictly when 3D CTA is clicked */}
-      {isLoadingActive && (
-        <LoadingScreen onComplete={handleLoadingComplete} duration={2600} />
-      )}
+      {/* 2. Identity & About Me Section (Instant Load with Standalone R3F Avatar Canvas) */}
+      <AboutMeSection
+        onEnter3D={handleEnter3D}
+        onPrefetch3D={handlePrefetch3D}
+      />
 
-      {/* 3. Lazy-Loaded 3D Cinematic Section — Bundle downloads strictly after CTA click */}
+      {/* 3. Prefetched / Instant-Mount 3D Cinematic Section */}
       {is3DRequested && (
         <Suspense fallback={null}>
           <LazyCinematic3DSection
